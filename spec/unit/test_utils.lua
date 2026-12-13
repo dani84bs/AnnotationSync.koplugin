@@ -186,4 +186,27 @@ function M.write_mock_json(test_data_dir, filename, data)
     return path
 end
 
+-- Mimics Cloud:sync's retry loop shape: every iteration it downloads
+-- (always "succeeds" here) then calls sync_cb; a persistent conflict means
+-- the upload after a true return would 412 and loop back, so each true
+-- return just drives another iteration. A false return is the "give up"
+-- signal. `hard_cap` is a test-only safety net, not the behavior under test:
+-- without a bound, calls run away until it.
+function M.persistent_conflict_provider(state, hard_cap)
+    return {
+        sync = function(_, server, json_path, sync_cb)
+            for i = 1, hard_cap do
+                state.calls = i
+                local f = io.open(json_path .. ".temp", "w")
+                f:write("{}")
+                f:close()
+                if not sync_cb(json_path, json_path .. ".sync", json_path .. ".temp") then
+                    return false
+                end
+            end
+            return false
+        end,
+    }
+end
+
 return M

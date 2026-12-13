@@ -3,34 +3,17 @@
 -- through, unbounded -- see issue_90_persistent_conflict_bound_spec.lua for
 -- why that loop needs a caller-side cap in the first place.
 describe("issue #98: push_extractor_data bounds its conflict retries", function()
-    local remote, utils
+    local remote, utils, test_utils
 
     setup(function()
         require("commonrequire")
         local plugin_path = "plugins/AnnotationSync.koplugin/?.lua"
         package.path = plugin_path .. ";" .. package.path
 
+        test_utils = require("spec/unit/test_utils")
         remote = require("remote")
         utils = require("utils")
     end)
-
-    local function persistent_conflict_provider(state, hard_cap)
-        return {
-            sync = function(_, server, json_path, sync_cb, is_silent)
-                for i = 1, hard_cap do
-                    state.calls = i
-                    local f = io.open(json_path .. ".temp", "w")
-                    f:write("{}")
-                    f:close()
-                    local cb_return = sync_cb(json_path, json_path .. ".sync", json_path .. ".temp")
-                    if not cb_return then
-                        return false
-                    end
-                end
-                return false
-            end,
-        }
-    end
 
     local function make_widget(provider)
         return {
@@ -47,7 +30,7 @@ describe("issue #98: push_extractor_data bounds its conflict retries", function(
 
     it("gives up after a bounded number of attempts, not indefinitely", function()
         local state = { calls = 0 }
-        local widget = make_widget(persistent_conflict_provider(state, 1000))
+        local widget = make_widget(test_utils.persistent_conflict_provider(state, 1000))
         local json_path = os.tmpname()
         seed_local_file(json_path)
 
