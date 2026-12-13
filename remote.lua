@@ -98,7 +98,7 @@ local function perform_sync(widget, json_path, sync_cb, is_silent, on_complete)
     local server = copy_sync_server(widget)
     if server then
         logger.dbg("AnnotationSync: perform_sync: calling provider:sync for " .. json_path)
-        provider:sync(server, json_path, log_wrapped_sync_cb("perform_sync", json_path, sync_cb), is_silent)
+        provider:sync(server, json_path, bound_retries(log_wrapped_sync_cb("perform_sync", json_path, sync_cb)), is_silent)
     else
         UIManager:show(InfoMessage:new {
             text = T(_("No cloud destination set in settings.")),

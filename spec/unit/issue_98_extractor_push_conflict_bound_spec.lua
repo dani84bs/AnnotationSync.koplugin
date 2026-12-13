@@ -1,5 +1,5 @@
--- Regression test for gh-98: push_extractor_data was the only one of
--- remote.lua's four provider:sync call sites that handed sync_cb straight
+-- Regression test for gh-98: push_extractor_data was one of
+-- remote.lua's provider:sync call sites that handed sync_cb straight
 -- through, unbounded -- see issue_90_persistent_conflict_bound_spec.lua for
 -- why that loop needs a caller-side cap in the first place.
 describe("issue #98: push_extractor_data bounds its conflict retries", function()
