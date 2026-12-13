@@ -133,7 +133,7 @@ return {
             fi:write(json.encode(other_device_data))
             fi:close()
 
-            local success, merged = callback(local_path, local_path .. ".last_sync", income_path)
+            local success, merged = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", income_path))
             assert.is_true(success)
 
             -- Read local_path after callback to verify the merge
@@ -196,7 +196,7 @@ return {
             fi:write(json.encode(remote_data))
             fi:close()
 
-            local success, merged = callback(local_path, local_path .. ".last_sync", income_path)
+            local success, merged = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", income_path))
             assert.is_true(success)
 
             os.remove(income_path)

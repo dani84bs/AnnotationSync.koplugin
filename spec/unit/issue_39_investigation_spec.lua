@@ -85,7 +85,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         table.insert(readerui.annotation.annotations, ann)
         
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, local_path, local_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             return true
         end
         sync_instance:manualSync()
@@ -99,7 +99,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last.json", { [key] = ann })
 
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, last_sync_path, income_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             return true
         end
         sync_instance:manualSync()
@@ -140,7 +140,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         table.insert(readerui.annotation.annotations, ann)
         
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, local_path, local_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             return true
         end
         sync_instance:manualSync()
@@ -153,7 +153,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last.json", { [key] = ann })
 
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, last_sync_path, income_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             return true
         end
         sync_instance:manualSync()
@@ -204,7 +204,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         table.insert(readerui.annotation.annotations, ann)
         
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, local_path, local_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             return true
         end
         sync_instance:manualSync()
@@ -216,7 +216,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last.json", { [key] = ann })
 
         SyncService.sync = function(server, local_path, callback)
-            callback(local_path, last_sync_path, income_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             return true
         end
         sync_instance:manualSync()
@@ -240,7 +240,7 @@ describe("Issue #39 Investigation: Unintended Deletion", function()
             -- BUT syncDocument CALLS write_annotations_json, so it might BE fixed there.
             assert.is_false(local_content[key].deleted, "Sync should use updated local state (not stale disk JSON)")
             
-            callback(local_path, last_sync_path, income_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             return true
         end
         

@@ -106,7 +106,7 @@ describe("AnnotationSync PDF Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_disjoint_pdf.json", {})
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -134,7 +134,7 @@ describe("AnnotationSync PDF Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_overlap_pdf.json", {})
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -166,7 +166,7 @@ describe("AnnotationSync PDF Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_drift_pdf.json", {})
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -185,7 +185,7 @@ describe("AnnotationSync PDF Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_conflict_pdf.json", { [key] = ann_r })
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -206,7 +206,7 @@ describe("AnnotationSync PDF Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_del_pdf.json", { [key] = ann })
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()

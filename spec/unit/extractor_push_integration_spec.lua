@@ -88,7 +88,7 @@ describe("Extractor push API integration", function()
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, is_silent)
             captured_local_path = local_path
-            local success = callback(local_path, local_path .. ".last_sync", local_path .. ".income")
+            local success = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", local_path .. ".income"))
             return success
         end
 
@@ -120,7 +120,7 @@ describe("Extractor push API integration", function()
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, is_silent)
             captured_local_path = local_path
-            return callback(local_path, local_path .. ".last_sync", local_path .. ".income")
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", local_path .. ".income"))
         end
 
         local records = {
@@ -140,7 +140,7 @@ describe("Extractor push API integration", function()
         local sync_cb_result
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, is_silent)
-            sync_cb_result = callback(local_path, local_path .. ".last_sync", local_path .. ".income")
+            sync_cb_result = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", local_path .. ".income"))
             return sync_cb_result
         end
 
@@ -164,7 +164,7 @@ describe("Extractor push API integration", function()
             }))
             f:close()
 
-            local success = callback(local_path, local_path .. ".last_sync", income_path)
+            local success = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", income_path))
             os.remove(income_path)
             return success
         end
@@ -193,7 +193,7 @@ describe("Extractor push API integration", function()
             f:write(json.encode(remote_store[local_path] or {}))
             f:close()
 
-            sync_cb_result = callback(local_path, local_path .. ".last_sync", income_path)
+            sync_cb_result = test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", income_path))
             os.remove(income_path)
 
             if sync_cb_result then
@@ -221,7 +221,7 @@ describe("Extractor push API integration", function()
     it("catches a throwing writeback_fn without propagating, and doesn't disturb a subsequent annotation sync", function()
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, is_silent)
-            return callback(local_path, local_path .. ".last_sync", local_path .. ".income")
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path .. ".last_sync", local_path .. ".income"))
         end
 
         local ok = pcall(function()

@@ -93,7 +93,7 @@ describe("AnnotationSync Mixed Documents & Offline Sync All", function()
 
         -- 5. Mock ONLINE server
         SyncService.sync = function(server, local_path, callback, upload_only)
-            return callback(local_path, local_path, local_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
         end
 
         -- 6. Trigger Sync All again
@@ -153,7 +153,7 @@ describe("AnnotationSync Mixed Documents & Offline Sync All", function()
         
         SyncService.sync = function(server, local_path, callback, upload_only)
             local income = local_path:match("juliet") and income_epub or income_pdf
-            return callback(local_path, local_path, income)
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path, income))
         end
 
         -- 4. Sync All

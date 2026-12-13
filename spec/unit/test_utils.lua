@@ -159,6 +159,9 @@ function M.mock_sync_service(SyncService)
             error("Sync callback contract violation: function returned nil/false instead of true. " ..
                   "This triggers 'Something went wrong' in production.")
         end
+        if actual_local == local_path then
+            M.confirmed_upload(local_path, result)
+        end
         return result
     end
 
@@ -173,6 +176,20 @@ function M.mock_sync_service(SyncService)
     end
 
     return old_sync
+end
+
+-- Upstream copies the local file to <file>.sync only after a 2xx upload.
+function M.confirmed_upload(local_path, ...)
+    local success = ...
+    os.remove(local_path .. ".sync")
+    if success then
+        local src = io.open(local_path, "rb")
+        local dst = io.open(local_path .. ".sync", "wb")
+        if src and dst then dst:write(src:read("*a")) end
+        if src then src:close() end
+        if dst then dst:close() end
+    end
+    return ...
 end
 
 function M.write_mock_json(test_data_dir, filename, data)

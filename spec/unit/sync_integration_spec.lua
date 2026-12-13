@@ -146,12 +146,31 @@ describe("AnnotationSync Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_disjoint.json", {})
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
 
             assert.is_equal(2, #readerui.annotation.annotations)
+        end)
+
+        it("keeps the document pending and the merge unapplied when the upload fails", function()
+            test_utils.emulate_highlight(readerui, highlight_db[1])
+            changed_documents.add(readerui.document.file)
+
+            local ann2, key2 = create_ann_from_db(2)
+            local income_path = test_utils.write_mock_json(test_data_dir, "income_failed.json", { [key2] = ann2 })
+            local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_failed.json", {})
+
+            SyncService.sync = function(server, local_path, callback, upload_only)
+                test_utils.confirmed_upload(local_path, false)
+                callback(local_path, last_sync_path, income_path)
+            end
+
+            sync_instance.manager:syncDocument(readerui.document, true)
+
+            assert.is_equal(1, #readerui.annotation.annotations)
+            assert.is_true(changed_documents.has_pending())
         end)
 
         it("resolves conflicts using timestamps (latest wins)", function()
@@ -163,7 +182,7 @@ describe("AnnotationSync Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_conflict.json", { [key] = ann_r })
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -183,7 +202,7 @@ describe("AnnotationSync Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_zombie.json", { [key] = ann_r })
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()
@@ -205,7 +224,7 @@ describe("AnnotationSync Core Integration", function()
             local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_del.json", { [key] = ann })
 
             SyncService.sync = function(server, local_path, callback, upload_only)
-                callback(local_path, last_sync_path, income_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             end
 
             sync_instance:manualSync()

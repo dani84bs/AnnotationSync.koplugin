@@ -57,7 +57,7 @@ describe("AnnotationSync Automation & Settings", function()
             local captured_path
             SyncService.sync = function(server, local_path, callback, upload_only)
                 captured_path = local_path
-                return callback(local_path, local_path, local_path)
+                return test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             end
 
             sync_instance.settings.use_filename = false
@@ -79,7 +79,7 @@ describe("AnnotationSync Automation & Settings", function()
             local sync_triggered = false
             SyncService.sync = function(server, local_path, callback, upload_only)
                 sync_triggered = true
-                callback(local_path, local_path, local_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             end
             
             local old_schedule = UIManager.scheduleIn
@@ -101,7 +101,7 @@ describe("AnnotationSync Automation & Settings", function()
             local synced_files = {}
             SyncService.sync = function(server, local_path, callback, upload_only)
                 table.insert(synced_files, local_path)
-                callback(local_path, local_path, local_path)
+                test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             end
 
             local old_getDoc = sync_instance.manager.getDocumentByFile

@@ -50,7 +50,7 @@ describe("AnnotationSync Backward Compatibility", function()
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, upload_only)
             sync_called = true
-            return callback(local_path, local_path, local_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
         end
 
         -- 3. Mock annotations.sync_callback

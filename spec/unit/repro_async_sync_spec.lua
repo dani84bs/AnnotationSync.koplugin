@@ -136,8 +136,9 @@ describe("Asynchronous Sync Reproduction Test", function()
         assert.is_not_nil(captured_callback, "Callback should be captured")
         
         -- This should succeed because document is still open
-        local success = captured_callback(captured_local_file, captured_cached_file, captured_income_file)
+        local success = test_utils.confirmed_upload(captured_local_file, captured_callback(captured_local_file, captured_cached_file, captured_income_file))
         assert.is_true(success, "Callback should succeed since document is open")
+        fastforward_ui_events()
 
         -- Now verify that the document is closed AFTER the callback finishes
         assert.is_true(is_closed, "Temporary document should be closed after async callback completes")

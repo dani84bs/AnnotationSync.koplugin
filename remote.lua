@@ -86,6 +86,61 @@ local function guarded_sync_cb(label, json_path, sync_cb)
     return bound_retries(log_wrapped_sync_cb(label, json_path, sync_cb))
 end
 
+local function read_bytes(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local content = f:read("*a")
+    f:close()
+    return content
+end
+
+-- Neither Cloud:sync nor SyncService.sync reports the upload result, but both
+-- copy the local file to <file>.sync only after a 2xx upload. Known false
+-- positive: a failed upload whose merge reproduced the last-synced state.
+local function upload_confirmed(json_path)
+    local uploaded = read_bytes(json_path .. ".sync")
+    return uploaded ~= nil and uploaded == read_bytes(json_path)
+end
+
+-- Runs provider:sync and calls on_done exactly once after the run finished:
+-- (true, payload of the last merge attempt) iff that merge was accepted and the
+-- upload confirmed, (false) otherwise. Cloud:sync runs its whole retry loop
+-- inside one nextTick, so a nextTick scheduled from the callback lands after
+-- it; a synchronous provider has finished by the time provider:sync returns.
+local function confirmed_sync(provider, server, json_path, label, sync_cb, is_silent, on_done)
+    local last
+    local provider_returned, finished = false, false
+    local function finish()
+        if finished then return end
+        finished = true
+        if last and last.success and upload_confirmed(json_path) then
+            on_done(true, last.payload)
+        else
+            on_done(false)
+        end
+    end
+
+    local guarded = guarded_sync_cb(label, json_path, sync_cb)
+    local function tracked(...)
+        last = { success = false }
+        -- Scheduled before the merge so a raising callback, which Cloud:sync
+        -- swallows, still reports.
+        if provider_returned then
+            UIManager:nextTick(finish)
+        end
+        local success, payload = guarded(...)
+        last = { success = success and true or false, payload = payload }
+        return success
+    end
+
+    local result = provider:sync(server, json_path, tracked, is_silent)
+    provider_returned = true
+    if last then
+        finish()
+    end
+    return result, last ~= nil
+end
+
 local function perform_sync(widget, json_path, sync_cb, is_silent, on_complete)
     local provider = get_sync_provider(widget)
     if not provider then
@@ -102,7 +157,7 @@ local function perform_sync(widget, json_path, sync_cb, is_silent, on_complete)
     local server = copy_sync_server(widget)
     if server then
         logger.dbg("AnnotationSync: perform_sync: calling provider:sync for " .. json_path)
-        provider:sync(server, json_path, guarded_sync_cb("perform_sync", json_path, sync_cb), is_silent)
+        confirmed_sync(provider, server, json_path, "perform_sync", sync_cb, is_silent, on_complete or function() end)
     else
         UIManager:show(InfoMessage:new {
             text = T(_("No cloud destination set in settings.")),
@@ -133,9 +188,7 @@ function M.sync_annotations(widget, document, json_path, on_complete, force)
     end
 
     local sync_cb = function(local_file, cached_file, income_file)
-        local success, merged_list = annotations.sync_callback(document, local_file, cached_file, income_file, force)
-        on_complete_once(success, merged_list)
-        return success
+        return annotations.sync_callback(document, local_file, cached_file, income_file, force)
     end
 
     -- Timeout safety fallback for async sync (15 seconds)
@@ -199,7 +252,6 @@ function M.push_progress(widget, json_path, on_complete)
     local server = copy_sync_server(widget)
     if server then
         local completed = false
-        local cb_called = false
         local function on_complete_once(success)
             if not completed then
                 completed = true
@@ -211,18 +263,15 @@ function M.push_progress(widget, json_path, on_complete)
 
         run_silent(function(restore)
             logger.dbg("AnnotationSync: push_progress: calling provider:sync for " .. json_path)
-            local success = provider:sync(server, json_path, guarded_sync_cb("push_progress", json_path, function(local_file, cached_file, income_file)
-                cb_called = true
-                local success, local_data = M._sync_progress_callback(widget, local_file, cached_file, income_file)
-                on_complete_once(success)
-                UIManager:nextTick(restore)
-                return success
-            end), true) -- is_silent = true
+            local result, cb_called = confirmed_sync(provider, server, json_path, "push_progress",
+                function(local_file, cached_file, income_file)
+                    return M._sync_progress_callback(widget, local_file, cached_file, income_file)
+                end, true, function(success)
+                    on_complete_once(success)
+                    restore()
+                end)
 
-            if success == false then
-                on_complete_once(false)
-                restore()
-            elseif not cb_called and success ~= nil then
+            if result == false or (not cb_called and result ~= nil) then
                 on_complete_once(false)
                 restore()
             end
@@ -378,10 +427,10 @@ function M.push_progress_bg(widget, json_path, on_complete)
     M._run_in_background(function()
         local sync_success = false
         logger.dbg("AnnotationSync: push_progress_bg: calling SyncService.sync for " .. json_path)
-        SyncService.sync(server, json_path, guarded_sync_cb("push_progress_bg", json_path, function(local_file, cached_file, income_file)
-            sync_success = M._sync_progress_callback(widget, local_file, cached_file, income_file)
-            return sync_success
-        end), true)
+        confirmed_sync(SyncServiceAdapter, server, json_path, "push_progress_bg",
+            function(local_file, cached_file, income_file)
+                return M._sync_progress_callback(widget, local_file, cached_file, income_file)
+            end, true, function(success) sync_success = success end)
         return sync_success and "ok" or "failed"
     end, function(result, timed_out)
         if result ~= "ok" then
@@ -459,11 +508,7 @@ end
 
 function M.sync_settings(widget, json_path, on_complete)
     local sync_cb = function(local_file, cached_file, income_file)
-        local success, local_data = M._sync_settings_callback(widget, local_file, cached_file, income_file)
-        if on_complete then
-            on_complete(success, local_data)
-        end
-        return success
+        return M._sync_settings_callback(widget, local_file, cached_file, income_file)
     end
     perform_sync(widget, json_path, sync_cb, false, on_complete)
 end

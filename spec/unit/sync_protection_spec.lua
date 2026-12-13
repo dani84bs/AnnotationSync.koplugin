@@ -54,7 +54,7 @@ describe("AnnotationSync Sync Protection & Regressions", function()
         local last_uploaded_data
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, upload_only)
-            local result = callback(local_path, local_path, local_path)
+            local result = test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             local f = io.open(local_path, "r")
             last_uploaded_data = json.decode(f:read("*all"))
             f:close()

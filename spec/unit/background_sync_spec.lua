@@ -34,8 +34,12 @@ describe("Background Sync Behavior", function()
 
     local mock_widget
     local background_runs
+    local json_path = test_data_dir .. "/dummy.json"
 
     before_each(function()
+        local f = io.open(json_path, "w")
+        f:write("{}")
+        f:close()
         -- Run the background task inline: forking is covered by its own test below.
         background_runs = 0
         remote._run_in_background = function(task, on_done)
@@ -53,7 +57,7 @@ describe("Background Sync Behavior", function()
 
         -- Mock SyncService
         SyncService.sync = spy.new(function(server, local_path, callback, upload_only)
-            return callback(local_path, local_path, local_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
         end)
 
         -- Mock UIManager:show to detect notifications
@@ -63,7 +67,7 @@ describe("Background Sync Behavior", function()
             ui = {
                 cloudstorage = {
                     sync = spy.new(function(self, server, file_path, sync_cb, is_silent)
-                        return sync_cb(file_path, file_path, file_path)
+                        return test_utils.confirmed_upload(file_path, sync_cb(file_path, file_path, file_path))
                     end)
                 }
             },
@@ -76,7 +80,7 @@ describe("Background Sync Behavior", function()
 
     it("push_progress_bg runs the push in a background subprocess", function()
         local on_complete_called = false
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             on_complete_called = true
             assert.is_true(success)
         end)
@@ -87,7 +91,7 @@ describe("Background Sync Behavior", function()
     end)
 
     it("push_progress_bg does not trap input while syncing", function()
-        remote.push_progress_bg(mock_widget, "dummy.json", function() end)
+        remote.push_progress_bg(mock_widget, json_path, function() end)
 
         assert.spy(Trapper.wrap).was_not_called()
         assert.spy(Trapper.dismissableRunInSubprocess).was_not_called()
@@ -96,7 +100,7 @@ describe("Background Sync Behavior", function()
     it("push_progress_bg uses SyncService in the child, not the deferred cloudstorage sync", function()
         -- cloudstorage.koplugin's Cloud:sync defers its work to UIManager:nextTick,
         -- which never runs in a subprocess without a UI loop.
-        remote.push_progress_bg(mock_widget, "dummy.json", function() end)
+        remote.push_progress_bg(mock_widget, json_path, function() end)
 
         assert.spy(SyncService.sync).was_called(1)
         assert.spy(mock_widget.ui.cloudstorage.sync).was_not_called()
@@ -106,7 +110,7 @@ describe("Background Sync Behavior", function()
         mock_widget.settings.sync_server = { url = "/", type = "ftp" }
 
         local on_complete_called = false
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             on_complete_called = true
             assert.is_true(success)
         end)
@@ -123,7 +127,7 @@ describe("Background Sync Behavior", function()
         end
 
         local on_complete_called = false
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             on_complete_called = true
             assert.is_false(success)
         end)
@@ -160,7 +164,7 @@ describe("Background Sync Behavior", function()
     end)
 
     it("pull_progress remains synchronous and does NOT use Trapper", function()
-        remote.pull_progress(mock_widget, "dummy.json", function(success)
+        remote.pull_progress(mock_widget, json_path, function(success)
             assert.is_true(success)
         end)
 
@@ -173,7 +177,7 @@ describe("Background Sync Behavior", function()
         local old_sync_callback = annotations.sync_callback
         annotations.sync_callback = function() return true, {} end
 
-        remote.sync_annotations(mock_widget, {}, "dummy.json", function(success)
+        remote.sync_annotations(mock_widget, {}, json_path, function(success)
             assert.is_true(success)
         end)
 
@@ -185,7 +189,7 @@ describe("Background Sync Behavior", function()
         mock_widget.settings.progress_sync_background = false
 
         local result
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             result = success
         end)
 
@@ -200,7 +204,7 @@ describe("Background Sync Behavior", function()
         end
 
         local results = {}
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             table.insert(results, success)
         end)
 
@@ -214,7 +218,7 @@ describe("Background Sync Behavior", function()
         end
 
         local results = {}
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             table.insert(results, success)
         end)
 
@@ -228,7 +232,7 @@ describe("Background Sync Behavior", function()
         end
 
         local results = {}
-        remote.push_progress_bg(mock_widget, "dummy.json", function(success)
+        remote.push_progress_bg(mock_widget, json_path, function(success)
             table.insert(results, success)
         end)
 

@@ -63,7 +63,7 @@ describe("AnnotationSync Safety Edge Cases", function()
             f:write(json.encode(remote_ann))
             f:close()
             
-            return callback(local_path, cached_path, income_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, cached_path, income_path))
         end
 
         G_reader_settings:saveSetting("cloud_download_dir", "mock")
@@ -122,7 +122,7 @@ describe("AnnotationSync Safety Edge Cases", function()
             f:write(json.encode(remote_ann))
             f:close()
             
-            return callback(local_path, cached_path, income_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, cached_path, income_path))
         end
 
         G_reader_settings:saveSetting("cloud_download_dir", "mock")

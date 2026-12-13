@@ -41,7 +41,7 @@ local function dropbox_like_provider(state)
             local f = io.open(json_path .. ".temp", "w")
             f:write("{}")
             f:close()
-            local ok = sync_cb(json_path, json_path .. ".sync", json_path .. ".temp")
+            local ok = require("spec/unit/test_utils").confirmed_upload(json_path, sync_cb(json_path, json_path .. ".sync", json_path .. ".temp"))
             return ok
         end,
     }

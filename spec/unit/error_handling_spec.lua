@@ -76,7 +76,7 @@ describe("AnnotationSync Integration - Battery 4 (Error Handling)", function()
 
             local upload_called = false
             SyncService.sync = function(server, local_path, callback, upload_only)
-                local success = callback(local_path, local_path, income_file)
+                local success = test_utils.confirmed_upload(local_path, callback(local_path, local_path, income_file))
                 if success then
                     upload_called = true
                 end

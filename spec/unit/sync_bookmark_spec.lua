@@ -90,7 +90,7 @@ describe("AnnotationSync Bookmark Synchronization", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_bm.json", {})
 
         SyncService.sync = function(server, local_path, callback, upload_only)
-            callback(local_path, last_sync_path, income_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
         end
 
         sync_instance:manualSync()
@@ -145,7 +145,7 @@ describe("AnnotationSync Bookmark Synchronization", function()
         local captured_json
         SyncService.sync = function(server, local_path, callback, upload_only)
             -- The callback updates local_path with merged data (including deletions)
-            local success = callback(local_path, last_sync_path, income_path)
+            local success = test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
             
             local f = io.open(local_path, "r")
             captured_json = json.decode(f:read("*all"))
@@ -187,7 +187,7 @@ describe("AnnotationSync Bookmark Synchronization", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_rem_del.json", { [key] = bm })
 
         SyncService.sync = function(server, local_path, callback, upload_only)
-            return callback(local_path, last_sync_path, income_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
         end
 
         sync_instance:manualSync()
@@ -232,7 +232,7 @@ describe("AnnotationSync Bookmark Synchronization", function()
         local last_sync_path = test_utils.write_mock_json(test_data_dir, "last_pdf_bm.json", {})
 
         SyncService.sync = function(server, local_path, callback, upload_only)
-            return callback(local_path, last_sync_path, income_path)
+            return test_utils.confirmed_upload(local_path, callback(local_path, last_sync_path, income_path))
         end
 
         sync_instance:manualSync()

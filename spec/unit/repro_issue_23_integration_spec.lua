@@ -64,7 +64,7 @@ describe("AnnotationSync Issue 23 Integration Reproduction", function()
             f:close()
             
             -- Trigger the callback
-            local result = callback(local_path, cached_path, income_path)
+            local result = test_utils.confirmed_upload(local_path, callback(local_path, cached_path, income_path))
             return result
         end
 

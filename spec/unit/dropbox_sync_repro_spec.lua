@@ -69,7 +69,7 @@ describe("Dropbox Sync Reproduction", function()
                 fc:close()
             end
 
-            local success = callback(local_path, cached_file, income_file)
+            local success = test_utils.confirmed_upload(local_path, callback(local_path, cached_file, income_file))
             os.remove(income_file)
             return success
         end

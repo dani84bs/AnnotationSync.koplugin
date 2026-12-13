@@ -89,7 +89,7 @@ describe("Issue #34 Reproduction & Fix Verification", function()
         -- 2. Mock SyncService to simulate success
         local old_sync = SyncService.sync
         SyncService.sync = function(server, local_path, callback, is_silent)
-            callback(local_path, local_path, local_path)
+            test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
             return 200 -- Success
         end
 
@@ -119,7 +119,7 @@ describe("Issue #34 Reproduction & Fix Verification", function()
             
             -- Call the callback
             local cached_file = local_path .. ".sync"
-            local success = callback(local_path, cached_file, income_file)
+            local success = test_utils.confirmed_upload(local_path, callback(local_path, cached_file, income_file))
             
             os.remove(income_file)
             return success and 200 or 500
