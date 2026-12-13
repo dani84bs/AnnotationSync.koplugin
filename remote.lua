@@ -82,6 +82,10 @@ local function bound_retries(sync_cb)
     end
 end
 
+local function guarded_sync_cb(label, json_path, sync_cb)
+    return bound_retries(log_wrapped_sync_cb(label, json_path, sync_cb))
+end
+
 local function perform_sync(widget, json_path, sync_cb, is_silent, on_complete)
     local provider = get_sync_provider(widget)
     if not provider then
@@ -98,7 +102,7 @@ local function perform_sync(widget, json_path, sync_cb, is_silent, on_complete)
     local server = copy_sync_server(widget)
     if server then
         logger.dbg("AnnotationSync: perform_sync: calling provider:sync for " .. json_path)
-        provider:sync(server, json_path, bound_retries(log_wrapped_sync_cb("perform_sync", json_path, sync_cb)), is_silent)
+        provider:sync(server, json_path, guarded_sync_cb("perform_sync", json_path, sync_cb), is_silent)
     else
         UIManager:show(InfoMessage:new {
             text = T(_("No cloud destination set in settings.")),
@@ -207,13 +211,13 @@ function M.push_progress(widget, json_path, on_complete)
 
         run_silent(function(restore)
             logger.dbg("AnnotationSync: push_progress: calling provider:sync for " .. json_path)
-            local success = provider:sync(server, json_path, bound_retries(log_wrapped_sync_cb("push_progress", json_path, function(local_file, cached_file, income_file)
+            local success = provider:sync(server, json_path, guarded_sync_cb("push_progress", json_path, function(local_file, cached_file, income_file)
                 cb_called = true
                 local success, local_data = M._sync_progress_callback(widget, local_file, cached_file, income_file)
                 on_complete_once(success)
                 UIManager:nextTick(restore)
                 return success
-            end)), true) -- is_silent = true
+            end), true) -- is_silent = true
 
             if success == false then
                 on_complete_once(false)
@@ -374,10 +378,10 @@ function M.push_progress_bg(widget, json_path, on_complete)
     M._run_in_background(function()
         local sync_success = false
         logger.dbg("AnnotationSync: push_progress_bg: calling SyncService.sync for " .. json_path)
-        SyncService.sync(server, json_path, bound_retries(log_wrapped_sync_cb("push_progress_bg", json_path, function(local_file, cached_file, income_file)
+        SyncService.sync(server, json_path, guarded_sync_cb("push_progress_bg", json_path, function(local_file, cached_file, income_file)
             sync_success = M._sync_progress_callback(widget, local_file, cached_file, income_file)
             return sync_success
-        end)), true)
+        end), true)
         return sync_success and "ok" or "failed"
     end, function(result, timed_out)
         if result ~= "ok" then
@@ -408,13 +412,13 @@ function M.pull_progress(widget, json_path, on_complete)
     local server = copy_sync_server(widget)
     if server then
         logger.dbg("AnnotationSync: pull_progress: calling provider:sync for " .. json_path)
-        provider:sync(server, json_path, bound_retries(log_wrapped_sync_cb("pull_progress", json_path, function(local_file, cached_file, income_file)
+        provider:sync(server, json_path, guarded_sync_cb("pull_progress", json_path, function(local_file, cached_file, income_file)
             local success, local_data = M._sync_progress_callback(widget, local_file, cached_file, income_file)
             if on_complete then
                 on_complete(success, local_data)
             end
             return success -- Push merged back to remote
-        end)), false) -- is_silent = false
+        end), false) -- is_silent = false
     else
         if on_complete then
             on_complete(false)
@@ -485,7 +489,7 @@ function M.push_extractor_data(widget, json_path, sync_cb)
     end
 
     logger.dbg("AnnotationSync: push_extractor_data: calling provider:sync for " .. json_path)
-    provider:sync(server, json_path, bound_retries(log_wrapped_sync_cb("push_extractor_data", json_path, sync_cb)), true) -- is_silent = true
+    provider:sync(server, json_path, guarded_sync_cb("push_extractor_data", json_path, sync_cb), true) -- is_silent = true
     return true
 end
 
