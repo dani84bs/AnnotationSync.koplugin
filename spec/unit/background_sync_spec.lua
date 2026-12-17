@@ -241,6 +241,68 @@ describe("Background Sync Behavior", function()
         assert.are.same({ false }, results)
     end)
 
+    describe("on Android", function()
+        local Device
+        local old_is_android
+
+        before_each(function()
+            Device = require("device")
+            old_is_android = Device.isAndroid
+            Device.isAndroid = function() return true end
+        end)
+
+        after_each(function()
+            Device.isAndroid = old_is_android
+        end)
+
+        it("push_progress_bg does not retry in-process when the child crashes", function()
+            remote._run_in_background = function(task, on_done)
+                on_done(nil, false)
+            end
+
+            local results = {}
+            remote.push_progress_bg(mock_widget, json_path, function(success)
+                table.insert(results, success)
+            end)
+
+            assert.spy(mock_widget.ui.cloudstorage.sync).was_not_called()
+            assert.are.same({ false }, results)
+        end)
+
+        it("push_progress_bg never queries connectivity in the child", function()
+            local NetworkMgr = require("ui/network/manager")
+            local originals = {
+                isConnected = NetworkMgr.isConnected,
+                isOnline = NetworkMgr.isOnline,
+                willRerunWhenConnected = NetworkMgr.willRerunWhenConnected,
+                willRerunWhenOnline = NetworkMgr.willRerunWhenOnline,
+            }
+            finally(function()
+                for name, original in pairs(originals) do
+                    NetworkMgr[name] = original
+                end
+            end)
+            NetworkMgr.isConnected = spy.new(function() return true end)
+            NetworkMgr.isOnline = spy.new(function() return true end)
+            SyncService.sync = function(_, local_path, callback)
+                if NetworkMgr:willRerunWhenConnected(function() end)
+                    or NetworkMgr:willRerunWhenOnline(function() end) then
+                    return
+                end
+                return test_utils.confirmed_upload(local_path, callback(local_path, local_path, local_path))
+            end
+
+            local result
+            remote.push_progress_bg(mock_widget, json_path, function(success)
+                result = success
+            end)
+
+            assert.is_true(result)
+            assert.spy(NetworkMgr.isConnected).was_not_called()
+            assert.spy(NetworkMgr.isOnline).was_not_called()
+        end)
+    end)
+
     -- Starts the real _run_in_background with UIManager:scheduleIn captured and
     -- returns a function that runs the captured poll by hand until done() holds.
     -- fastforward_ui_events() can't drive it: with no widget shown,
