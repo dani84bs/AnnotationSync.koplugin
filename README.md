@@ -123,7 +123,7 @@ On KOReader releases older than 2026.07, without the Cloud storage+ plugin, Anno
    - **Device name:** Give your device a friendly name under **Device name: [Name]** (e.g. `Bedside Kobo`, `Phone`). Defaults to the hardware model name if left blank.
    - **Sync using last word of page:** Recommended for reflowable formats like EPUB. Keeps tracking consistent even if font sizes or margins differ between devices.
    - **Sync every # pages:** Customize how frequently progress syncs as you turn pages (default: 1 page turn).
-   - **Sync in background:** Pushes progress from a separate process so page turns don't stall. On by default on Linux devices (Kobo, Kindle, PocketBook, desktop Linux); off by default on macOS and Android, where it can crash the sync process. Only available with a WebDAV or Dropbox destination.
+   - **Sync in background:** Pushes progress from a separate process so page turns don't stall. On by default on Android and Linux devices (Kobo, Kindle, PocketBook, desktop Linux); off by default on macOS, where it can crash the sync process. Only available with a WebDAV or Dropbox destination.
 4. To jump to the progress of another device:
    - Go to **Tools → Annotation Sync → Jump to device progress**.
    - Select a device from the menu (sorted by progress percentage descending, with alphabetical tie-breaking by device name) to jump directly to its reading position.

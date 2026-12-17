@@ -413,8 +413,8 @@ msgstr "Sincronizar em segundo plano"
 #: menus.lua:570
 msgid ""
 "Pushes progress from a separate process so page turns don't stall. Off by "
-"default on macOS and Android, where this can crash the sync process."
-msgstr "Envia o progresso a partir de um processo separado para não atrasar a virada de página. Desativado por padrão no macOS e no Android, onde isso pode travar o processo de sincronização."
+"default on macOS, where this can crash the sync process."
+msgstr "Envia o progresso a partir de um processo separado para não atrasar a virada de página. Desativado por padrão no macOS, onde isso pode travar o processo de sincronização."
 
 #: menus.lua:586
 msgid "Sync using last word of page"

@@ -398,7 +398,7 @@ msgstr ""
 #: menus.lua:570
 msgid ""
 "Pushes progress from a separate process so page turns don't stall. Off by "
-"default on macOS and Android, where this can crash the sync process."
+"default on macOS, where this can crash the sync process."
 msgstr ""
 
 #: menus.lua:586
