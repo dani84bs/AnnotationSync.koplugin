@@ -146,8 +146,8 @@ describe("Background Sync Behavior", function()
             assert.is_true(remote.background_push_enabled(nil, linux))
         end)
 
-        it("defaults to off for Android", function()
-            assert.is_false(remote.background_push_enabled(nil, android))
+        it("defaults to on for Android", function()
+            assert.is_true(remote.background_push_enabled(nil, android))
         end)
 
         it("defaults to off for macOS", function()
@@ -158,8 +158,9 @@ describe("Background Sync Behavior", function()
             assert.is_true(remote.background_push_enabled(true, macos))
         end)
 
-        it("honours an explicit opt-out on Linux", function()
+        it("honours an explicit opt-out on Linux and Android", function()
             assert.is_false(remote.background_push_enabled(false, linux))
+            assert.is_false(remote.background_push_enabled(false, android))
         end)
     end)
 

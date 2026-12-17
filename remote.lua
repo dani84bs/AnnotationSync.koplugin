@@ -383,13 +383,14 @@ function M._run_in_background(task, on_done, timeout)
 end
 
 -- macOS defaults off: a forked-but-not-exec'd child crashes in Network.framework
--- on its first DNS lookup. Android defaults off until a fork there is verified.
+-- on its first DNS lookup.
+-- Android defaults on because slow foreground sync can block the UI and trigger an ANR.
 function M.background_push_enabled(setting, platform)
     if setting ~= nil then
         return setting
     end
     platform = platform or { os = jit.os, is_android = require("device"):isAndroid() }
-    return platform.os == "Linux" and not platform.is_android
+    return platform.is_android or platform.os == "Linux"
 end
 
 -- The child has no UI loop, so it must use a backend that syncs
@@ -424,7 +425,15 @@ function M.push_progress_bg(widget, json_path, on_complete)
         return
     end
 
+    local is_android = require("device"):isAndroid()
     M._run_in_background(function()
+        if is_android then
+            -- The parent already checked connectivity. Keep Android JNI out of the forked worker.
+            local NetworkMgr = require("ui/network/manager")
+            local function skip_connectivity_check() return false end
+            NetworkMgr.willRerunWhenConnected = skip_connectivity_check
+            NetworkMgr.willRerunWhenOnline = skip_connectivity_check
+        end
         local sync_success = false
         logger.dbg("AnnotationSync: push_progress_bg: calling SyncService.sync for " .. json_path)
         confirmed_sync(SyncServiceAdapter, server, json_path, "push_progress_bg",
@@ -438,7 +447,8 @@ function M.push_progress_bg(widget, json_path, on_complete)
         end
         -- A crashed child never ran the round trip, so retry it here. A timeout
         -- means the network likely hangs, and retrying would freeze the UI on it.
-        if result == nil and not timed_out then
+        -- On Android, a blocking retry after a child failure can also cause an ANR.
+        if result == nil and not timed_out and not is_android then
             logger.info("AnnotationSync: retrying progress sync in-process")
             M.push_progress(widget, json_path, on_complete)
             return

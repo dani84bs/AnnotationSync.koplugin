@@ -567,7 +567,7 @@ function M.build_main_menu(plugin, menu_items)
                     },
                     {
                         text = _("Sync in background"),
-                        help_text = _("Pushes progress from a separate process so page turns don't stall. Off by default on macOS and Android, where this can crash the sync process."),
+                        help_text = _("Pushes progress from a separate process so page turns don't stall. Off by default on macOS, where this can crash the sync process."),
                         enabled_func = function()
                             return plugin.ui.cloudstorage ~= nil and plugin.settings.progress_sync
                                 and remote.has_synchronous_backend(plugin.settings.sync_server)
