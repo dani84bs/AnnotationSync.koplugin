@@ -80,4 +80,48 @@ describe("PDF bookmarks and highlights in the same document", function()
 
         assert.are.same({ "h1", "b2", "h2", "h2", "b4", "h5" }, pages)
     end)
+
+    describe("with a highlight spanning several pages", function()
+        local function spanning_highlight(first_page, last_page)
+            local ann = highlight(first_page, 90)
+            ann.pos1 = { page = last_page, x = 90, y = 10 }
+            return ann
+        end
+
+        local function spanning_annotations()
+            return { spanning_highlight(1, 3), bookmark(2), bookmark(3), highlight(3, 40), bookmark(4) }
+        end
+
+        it("marks nothing deleted when nothing changed", function()
+            local local_map = annotations_mod.list_to_map(spanning_annotations())
+            local last_sync_map = annotations_mod.list_to_map(spanning_annotations())
+
+            annotations_mod.get_deleted_annotations(local_map, last_sync_map, mock_doc)
+
+            assert.are.same({}, deleted_keys(local_map))
+        end)
+
+        it("marks only the annotation that was removed", function()
+            for removed = 1, #spanning_annotations() do
+                local list = spanning_annotations()
+                local removed_key = annotations_mod.annotation_key(table.remove(list, removed))
+                local local_map = annotations_mod.list_to_map(list)
+                local last_sync_map = annotations_mod.list_to_map(spanning_annotations())
+
+                annotations_mod.get_deleted_annotations(local_map, last_sync_map, mock_doc)
+
+                assert.are.same({ removed_key }, deleted_keys(local_map))
+            end
+        end)
+
+        it("still matches the spanning highlight after discarding an entry sorted behind it", function()
+            local local_map = annotations_mod.list_to_map({ spanning_highlight(1, 3), bookmark(2), bookmark(3) })
+            -- highlight(3, 2) lies inside the spanning highlight, so it must survive.
+            local last_sync_map = annotations_mod.list_to_map({ bookmark(3), highlight(3, 2) })
+
+            annotations_mod.get_deleted_annotations(local_map, last_sync_map, mock_doc)
+
+            assert.are.same({}, deleted_keys(local_map))
+        end)
+    end)
 end)

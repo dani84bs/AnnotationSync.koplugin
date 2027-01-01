@@ -186,10 +186,17 @@ function M.find_deleted(local_map, uploaded_map, document)
             -- ties fall through to stop the lookahead instead, keeping
             -- local_v available for re-examination against later
             -- uploaded entries.
+            local local_start = local_v.pos0 or local_v.page
             local local_end = local_v.pos1 or local_v.page
             if M.compare_positions(local_end, uploaded_start, document) < 0 then
+                -- An entry stepped over below still sits at the floor: keep it.
+                if l == j then l = j + 1 end
                 j = j + 1
-                l = j
+            elseif M.compare_positions(local_start, uploaded_start, document) < 0 then
+                -- Spans uploaded_v's start without matching it: a multi-page
+                -- PDF highlight running onto a bookmarked page. The match may
+                -- sort after it, and it may itself match a later entry.
+                j = j + 1
             else
                 break
             end
