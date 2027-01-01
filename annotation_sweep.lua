@@ -44,7 +44,18 @@ function M.compare_positions(a, b, document)
         local cmp = document:comparePositions(a, b)
         return cmp and -cmp or 0
     end
-    -- Fallback for mixed types
+    -- In PDFs a bookmark's position is a bare page number, a highlight's is a
+    -- position table. A tie here would break the sort order find_deleted and
+    -- merge rely on, and make find_deleted stop looking too early and mark
+    -- annotations deleted that are still there. Order by page, bookmark first.
+    if (type(a) == "number" and type(b) == "table" and b.page)
+        or (type(b) == "number" and type(a) == "table" and a.page) then
+        local page_a = type(a) == "table" and a.page or a
+        local page_b = type(b) == "table" and b.page or b
+        if page_a ~= page_b then return page_a < page_b and -1 or 1 end
+        return type(a) == "number" and -1 or 1
+    end
+    -- Fallback for other mixed types
     return 0
 end
 
